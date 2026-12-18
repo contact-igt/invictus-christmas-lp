@@ -9,8 +9,8 @@ const chrome=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 const safari=await webkit.launch();
 const errors=[];
 const watch=page=>page.on('pageerror',error=>errors.push(error.message));
-const title='Your hospital deserves a better digital front door.';
-const widths=[320,360,390,430,768,1024,1280,1440,1920];
+const title='Upgrade your hospital’s digital presence.';
+const widths=[320,360,390,430,768,977,1024,1280,1440,1920];
 
 async function ready(page,base=origin){
   const response=await page.goto(base+campaign,{waitUntil:'load'});
@@ -50,7 +50,6 @@ async function prepareLead(page){
   return dialog;
 }
 
-const showcaseSelectors=['.showcase','.project-namokar','.project-birthwave','.project-rio'];
 const scrollTo=async locator=>locator.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
 const currentTime=video=>video.evaluate(node=>node.currentTime);
 const paused=video=>video.evaluate(node=>node.paused);
@@ -61,35 +60,6 @@ async function moves(page,video) {
   await page.waitForFunction(({node,start})=>Math.abs(node.currentTime-start)>.16,{
     node:await video.elementHandle(),start
   },{timeout:10000});
-}
-
-async function verifyMotion(page,selectors=showcaseSelectors){
-  for(const selector of selectors){
-    const video=page.locator(selector+' video');
-    await scrollTo(page.locator('footer'));
-    await scrollTo(video);
-    await moves(page,video);
-    assert.equal(await video.evaluate(node=>node.muted&&node.loop&&node.playsInline),true);
-    assert.equal(await page.locator('.project-film video').evaluateAll(nodes=>nodes.filter(node=>!node.paused).length),1);
-    await scrollTo(page.locator('footer'));
-    await page.waitForFunction(node=>node.paused,await video.elementHandle(),{timeout:6000});
-    const still=await currentTime(video);
-    await page.waitForTimeout(180);
-    assert.ok(Math.abs(await currentTime(video)-still)<.055,'offscreen playhead remains still '+selector);
-    await scrollTo(video);
-    await moves(page,video);
-    const toggle=page.locator(selector+' .inline-play');
-    await toggle.click();
-    await page.waitForFunction(node=>node.paused,await video.elementHandle(),{timeout:6000});
-    await scrollTo(page.locator('footer'));
-    await scrollTo(video);
-    await page.waitForTimeout(350);
-    assert.equal(await paused(video),true,'manual pause survives return '+selector);
-    await toggle.click();
-    await moves(page,video);
-    await scrollTo(page.locator('footer'));
-    await page.waitForFunction(node=>node.paused,await video.elementHandle(),{timeout:6000});
-  }
 }
 
 async function verifyMarquee(page,canHover=false){
@@ -157,11 +127,11 @@ async function verifyBlockedAutoplay(){
     };
   });
   await ready(page);
-  const film=page.locator('.project-namokar video');
-  await scrollTo(film);
-  await page.waitForFunction(()=>window.blockedPreviewPlays>0&&document.querySelector('.project-namokar video')?.currentSrc);
+  const film=page.locator('.slide.is-active video');
+  await scrollTo(page.locator('#gallery-stage'));
+  await page.waitForFunction(()=>window.blockedPreviewPlays>0&&document.querySelector('.slide.is-active video')?.currentSrc);
   assert.equal(await paused(film),true);
-  await page.locator('.project-namokar .inline-play').click();
+  await page.locator('.gallery .screen-start').click();
   await moves(page,film);
   await page.close();
 }
@@ -173,8 +143,9 @@ try {
     await ready(page);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'horizontal overflow '+width);
     assert.equal(await page.locator('.logo-track').evaluate(node=>getComputedStyle(node).animationName),'none');
-    assert.equal(await page.locator('.project-film video').count(),4);
-    assert.equal(await page.locator('.project-film video').evaluateAll(nodes=>nodes.every(v=>v.paused&&!v.currentSrc)),true);
+    assert.equal(await page.locator('.hero-laptop video').evaluateAll(nodes=>nodes.every(v=>v.paused)),true);
+    assert.equal(await page.locator('.reel video').count(),5);
+    assert.equal(await page.locator('.reel video').evaluateAll(nodes=>nodes.every(v=>v.paused&&!v.currentSrc)),true);
     if(width<=430){
       await page.locator('.sticky button').waitFor({state:'hidden'});
       await scrollTo(page.locator('#included'));
@@ -207,9 +178,8 @@ try {
   await ready(page);
   assert.equal(await page.evaluate(()=>window.dataLayer.filter(x=>x.event).length),0);
   await verifyMarquee(page,true);
-  await verifyMotion(page);
-  const visibilityVideo=page.locator('.project-rio video');
-  await scrollTo(visibilityVideo);
+  await scrollTo(page.locator('#gallery-stage'));
+  const visibilityVideo=page.locator('.slide.is-active video');
   await moves(page,visibilityVideo);
   await page.evaluate(()=>{
     Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
@@ -222,41 +192,18 @@ try {
   });
   await moves(page,visibilityVideo);
   console.log('Chrome simulated document visibility change pauses and resumes the active preview: passed');
-  const comparison=page.locator('.comparison-frame img');
-  assert.equal(await comparison.count(),2);
-  for(const image of await comparison.all()){
-    await scrollTo(image);
-    assert.deepEqual(await image.evaluate(async node=>{await node.decode();return [node.naturalWidth,node.naturalHeight];}),[1280,800]);
-  }
-  const slider=page.getByRole('slider',{name:/Compare the August/});
-  await slider.focus();
-  await slider.press('End');
-  assert.equal(await slider.inputValue(),'100');
-  assert.equal(await page.locator('.comparison-frame').evaluate(node=>node.style.getPropertyValue('--split')),'100%');
-  await slider.press('Home');
-  assert.equal(await slider.inputValue(),'0');
-  assert.equal(await page.locator('.comparison-frame').evaluate(node=>node.style.getPropertyValue('--split')),'0%');
   await page.getByRole('link',{name:/^Our work$/i}).click();
   assert.equal(new URL(page.url()).hash,'#work');
   await page.getByText('Who is eligible for the Christmas offer?',{exact:true}).click();
   assert.equal(await page.locator('.faq-list details[open]').count(),1);
-  console.log('Chrome desktop measured logo motion, seam, hover, focus and pause; single playback, offscreen pause, return and manual override; accessible comparison: passed');
-  for(const placement of ['header','bonus','closing']){
-    await activate(page,page.locator(placement==='header'?'.nav-row button':placement==='bonus'?'.assessment .button':'.'+placement+' .button'));
+  console.log('Chrome desktop measured logo motion, seam, hover, focus and pause; portfolio pause on hidden tab and resume: passed');
+  for(const [selector,kind] of [['.nav-row button','Website'],['.landing-offer .button','Landing page'],['.included-intro .button','Website'],['.closing .button.light','Website'],['.closing .button-small','Landing page']]){
+    await activate(page,page.locator(selector));
+    assert.match(await page.locator('dialog[open] .eyebrow').first().innerText(),new RegExp(kind+' enquiry','i'));
     await page.keyboard.press('Escape');
     await page.locator('dialog[open]').waitFor({state:'detached'});
     await page.waitForFunction(()=>!document.querySelector('.dialog-inner'));
   }
-  for(const project of ['The Birthwave','Namokar Eye & Oculoplasty Centre','Rio Children’s Hospital']){
-    await activate(page,page.locator('.project-grid').getByRole('button',{name:'Open '+project+' full walkthrough'}));
-    const video=page.locator('dialog video');
-    await video.evaluate(node=>node.play());
-    await page.waitForFunction(()=>document.querySelector('dialog video')?.currentTime > .2);
-    await video.evaluate(node=>node.pause());
-    assert.equal(await video.evaluate(node=>node.paused),true);
-    await close(page);
-  }
-
   const hero=page.locator('.hero .button');
   await hero.focus();
   await page.keyboard.press('Enter');
@@ -270,7 +217,7 @@ try {
     await new Promise(resolve=>setTimeout(resolve,400));
     await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'QA storage outage. Please retry.'})});
   },{times:1});
-  const submit=dialog.getByRole('button',{name:'Unlock My Christmas Offer'});
+  const submit=dialog.getByRole('button',{name:'Request website quote'});
   await submit.click();
   await dialog.getByRole('button',{name:'Saving your enquiry…'}).waitFor();
   await dialog.getByRole('alert').filter({hasText:'QA storage outage'}).waitFor();
@@ -305,7 +252,7 @@ try {
   }
   const invalid=await page.request.post(origin+'/api/campaign/lead',{headers:{origin,'Idempotency-Key':randomUUID()},data:{lead:{}}});
   assert.equal(invalid.status(),422);
-  console.log('Chrome navigation, FAQs, CTAs, three video controls, keyboard, lead retry, persistence, consent, analytics and worker status: passed');
+  console.log('Chrome navigation, FAQs, website and landing-page CTAs, keyboard, lead retry, persistence, consent, analytics and worker status: passed');
 
   const webkitLayout=await safari.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   watch(webkitLayout);
@@ -334,25 +281,19 @@ try {
   await waitDialog.getByText('Waiting list enquiry received').waitFor();
   await close(webkitPage);
   assert.equal(await webkitPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await activate(webkitPage,webkitPage.locator('.hero').getByRole('button',{name:/Open The Birthwave full walkthrough/}));
-  await webkitPage.locator('dialog video').evaluate(node=>node.play());
-  await webkitPage.waitForFunction(()=>document.querySelector('dialog video')?.currentTime > .2);
-  await close(webkitPage);
   const motionPage=await safari.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   watch(motionPage);
   await ready(motionPage);
   await verifyMarquee(motionPage);
-  await verifyMotion(motionPage);
   const mobileChrome=await chrome.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   watch(mobileChrome);
   await ready(mobileChrome);
   await verifyMarquee(mobileChrome);
-  await verifyMotion(mobileChrome,['.project-namokar','.project-birthwave','.project-rio']);
   await mobileChrome.close();
   await verifyBlockedAutoplay();
   assert.deepEqual(errors,[]);
-  console.log('Mobile Chrome and WebKit measured logo movement and seam, automatic playback, return and manual override: passed');
-  console.log('WebKit mobile navigation, waiting-list, expanded walkthrough and reduced motion; Chrome rejected autoplay manual fallback: passed');
+  console.log('Mobile Chrome and WebKit measured logo movement and seam: passed');
+  console.log('WebKit mobile navigation, waiting-list and reduced motion; Chrome rejected-autoplay manual fallback on the portfolio: passed');
 } finally {
   await chrome.close();
   await safari.close();

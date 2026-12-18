@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { ArrowDown, ArrowUpRight, CalendarCheck, Check, ChevronDown, LayoutTemplate, Menu, ShieldCheck, Sparkle, Stethoscope } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Check, ChevronDown, Menu } from 'lucide-react';
 import { availability, campaign, company, route } from '@/lib/campaign.mjs';
-import { logos, phases, projects, questions } from './content';
-import { Comparison } from './comparison';
-import { Action, CampaignClient, ClockedLogos, ProjectFilm, PrivacyChoices } from './interactions';
+import { logos, phases, proof, questions, reels, work } from './content';
+import { Action, CampaignClient, ClockedLogos, PrivacyChoices } from './interactions';
+import { HeroShowcase, LandingReels, SearchProof, WorkGallery } from './showcase';
 import './refinement.css';
+import './showcase.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,35 +23,34 @@ export function generateMetadata(): Metadata {
   };
 }
 
-const included = [
-  { icon:LayoutTemplate, title:'A responsive website', copy:'A homepage, hospital overview and agreed service pages designed for phones, tablets and desktops.' },
-  { icon:Stethoscope, title:'Clear routes to care', copy:'Doctor profiles and speciality pages help patients identify the right service and practitioner.' },
-  { icon:CalendarCheck, title:'Appointment enquiries', copy:'Enquiry forms, call and WhatsApp links, and maps help patients reach your team.' },
-  { icon:ShieldCheck, title:'Ready for handover', copy:'Foundational SEO, analytics, HTTPS configuration support and basic team training.' },
+const landingHighlights = ['One page for one treatment or campaign','Enquiry form, click-to-call and WhatsApp','Mobile-first, fast-loading build','Content written for the page','Scroll animations','Ad and analytics tracking readiness'];
+
+const pillars = [
+  {n:'01', title:'Google Search visibility', copy:'Crawlable, fast pages with clear titles, descriptions, headings and structured data, so Google can understand your hospital, your specialities and where you are.'},
+  {n:'02', title:'AI search readiness', copy:'SEO is Search Engine Optimisation. AEO is Answer Engine Optimisation: clear, question-led content that AI-powered search can read and summarise accurately. Designed for better discoverability across search engines and AI-powered search.'},
+  {n:'03', title:'Patient confidence and enquiries', copy:'When patients arrive, doctor profiles, treatment information and one-tap calling, WhatsApp and enquiry forms help them take the next step.'},
 ];
 
-const nav = [['Our work','work'], ['What’s included','included'], ['Delivery','timeline'], ['FAQs','faq']];
+const readiness = [
+  ['Indexable pages','Server-rendered pages, clean URLs, an XML sitemap and a robots.txt file.'],
+  ['Structured data','Schema.org markup for your hospital, doctors and FAQs where it applies.'],
+  ['Search and AI crawler access','Googlebot, OpenAI’s OAI-SearchBot and Anthropic’s Claude-SearchBot can reach your public pages. Training crawlers such as GPTBot, ClaudeBot and Google-Extended are separate, and you choose whether to allow them.'],
+  ['Page speed','Mobile-first builds checked against Core Web Vitals.'],
+  ['Search Console','Google Search Console setup and sitemap submission when access and scope allow.'],
+  ['Consistent details','Name, address and phone aligned with your Google Business Profile.'],
+];
+
+const included = [
+  {id:'structure', title:'Website structure', image:'/media/work/pixel-d.webp', alt:'Pixel Eye Hospital homepage on desktop', w:1440, h:900,
+    items:['Homepage and hospital overview','Speciality and treatment pages, as agreed','Doctor profiles','Appointment enquiries, click-to-call and WhatsApp','Contact and location details']},
+  {id:'foundations', title:'Technical foundations', image:'/media/work/birthwave-m.webp', alt:'The Birthwave homepage on a phone', w:390, h:844,
+    items:['Mobile-first, responsive build','Page-speed optimisation','SEO and AEO foundations','Structured data, sitemap and crawler access','Analytics and conversion tracking readiness']},
+  {id:'content', title:'Content and support', image:'/media/work/namokar-d.webp', alt:'Namokar Eye & Oculoplasty Centre homepage on desktop', w:1440, h:900,
+    items:['Content writing for agreed pages','Content structured with applicable NMC guidelines in mind','Review rounds before launch','Launch and handover walkthrough','Maintenance as per package terms']},
+];
+
+const nav = [['Our work','work'], ['Landing pages','landing-pages'], ['Discoverability','discoverability'], ['What’s included','included'], ['FAQs','faq']];
 const faqs = questions.filter((_,index)=>[0,1,4,6,7,9].includes(index));
-
-function Preview({project,hero=false}:{project:typeof projects[number];hero?:boolean}) {
-  return <div className="browser-window">
-    <div className="browser-bar" aria-hidden="true"><span className="window-dots"><i/><i/><i/></span><span>{project.domain}</span></div>
-    <ProjectFilm project={project} hero={hero}/>
-  </div>;
-}
-
-function Project({project}:{project:typeof projects[number]}) {
-  return <article className={'project project-'+project.id}>
-    <div className="project-info">
-      <p className="eyebrow">{project.specialty}</p>
-      <h3>{project.name}</h3>
-      <p>{project.features}</p>
-      <a className="quiet-link" href={project.url} target="_blank" rel="noreferrer"
-        aria-label={'Visit '+project.name+' website (opens in a new tab)'}>Visit website <ArrowUpRight size={17}/></a>
-    </div>
-    <div className="project-preview"><Preview project={project}/></div>
-  </article>;
-}
 
 export default function CampaignPage() {
   const {waiting,left} = availability();
@@ -68,89 +68,132 @@ export default function CampaignPage() {
     <a href="#main" className="skip">Skip to content</a>
     <header className="site-header">
       <div className="shell nav-row">
-        <a href={route} aria-label="Invictus Christmas website campaign"><Image className="wordmark" src="/media/igt.webp" alt="Invictus Global Tech" width={152} height={46} unoptimized/></a>
+        <a href={route} className="brand" aria-label="Invictus Global Tech, campaign home"><Image className="wordmark" src="/media/igt-on-dark.webp" alt="Invictus Global Tech" width={1200} height={349} priority unoptimized/></a>
         <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([label,id])=><a href={'#'+id} key={id}>{label}</a>)}</nav>
-        <Action source="header" small>Check eligibility</Action>
-        <details className="mobile-nav"><summary aria-label="Open navigation"><Menu size={23}/></summary><nav aria-label="Mobile navigation">{nav.map(([label,id])=><a href={'#'+id} key={id}>{label}</a>)}</nav></details>
+        <Action source="header" small>Get a quote</Action>
+        <details className="mobile-nav"><summary aria-label="Open navigation"><Menu size={22}/></summary><nav aria-label="Mobile navigation">{nav.map(([label,id])=><a href={'#'+id} key={id}>{label}</a>)}</nav></details>
       </div>
     </header>
 
     <main id="main">
       <section className="hero" aria-labelledby="hero-title">
         <div className="shell hero-grid">
-          <div className="hero-title">
-            <p className="season"><Sparkle aria-hidden="true" size={17} fill="currentColor"/> Christmas offer for hospitals and clinics</p>
-            <h1 id="hero-title"><span>Your hospital deserves</span> <span>a better <em>digital front door.</em></span></h1>
-          </div>
           <div className="hero-copy">
-            <p className="hero-summary">A professionally designed healthcare website, built in 10 days.<a href="#delivery-note" aria-label="10-day delivery conditions">*</a></p>
-            <div className="hero-actions"><Action source="hero"/><a href="#work" className="quiet-link">Explore Our Healthcare Websites <ArrowDown size={17} aria-hidden="true"/></a></div>
+            <div className="hero-intro">
+            <p className="hero-kicker"><span aria-hidden="true"/>Healthcare websites · Christmas 2026</p>
+            <h1 id="hero-title">Upgrade your hospital’s <em>digital presence.</em></h1>
+            <p className="hero-lede">Premium healthcare websites and high-converting landing pages.</p>
+            </div>
+            <div className="hero-offer">
+            <dl className="price-list">
+              <div><dt>Healthcare websites</dt><dd><small>from</small> ₹18,999</dd></div>
+              <div><dt>Healthcare landing pages</dt><dd><small>from</small> ₹4,999</dd></div>
+            </dl>
+            <div className="hero-actions">
+              <Action source="hero">Get your website quote</Action>
+              <a href="#work" className="hero-secondary">See the work <ArrowDown size={16} aria-hidden="true"/></a>
+            </div>
+            <ul className="hero-points" aria-label="Every build includes">
+              <li>Mobile-first design</li><li>SEO &amp; AEO ready</li><li>Built for healthcare</li>
+            </ul>
             <p className="availability">{waiting ? 'Christmas waiting list is open' : left === null ? 'Project availability confirmed on enquiry' : `${left} of 10 project slots available`}</p>
+            </div>
           </div>
+          <HeroShowcase items={work}/>
         </div>
-        <figure className="shell showcase">
-          <div className="hero-stage"><Preview project={projects[0]} hero/></div>
-          <figcaption><div><span className="caption-dot"/><strong>The Birthwave</strong><span className="hero-specialty">Maternity &amp; women’s health</span></div><a href={projects[0].url} className="quiet-link" target="_blank" rel="noreferrer" aria-label="Visit The Birthwave website (opens in a new tab)">Visit site <ArrowUpRight size={16}/></a></figcaption>
-        </figure>
       </section>
 
       <section className="credibility" aria-labelledby="client-heading">
-        <div className="shell client-shell">
-          <h2 id="client-heading">Healthcare brands<br/> we’ve worked with</h2>
+        <div className="client-shell">
+          <h2 id="client-heading" className="shell">Healthcare brands we’ve designed and built for</h2>
           <ClockedLogos logos={logos}/>
         </div>
       </section>
 
-      <section className="section shell work-section" id="work">
-        <div className="section-head"><div><p className="eyebrow">Selected projects</p><h2>Built around the patient.</h2></div><p>Three healthcare websites that make it easier to find services, meet specialists and enquire about appointments.</p></div>
-        <div className="project-grid">
-          <Project project={projects[1]}/>
-          <Project project={projects[0]}/>
-          <Project project={projects[2]}/>
-        </div>
-      </section>
-
-      <section className="section transformation" id="transformation">
+      <section className="work-section" id="work" aria-labelledby="work-title">
         <div className="shell">
-          <div className="section-head"><div><p className="eyebrow">Namokar Eye &amp; Oculoplasty Centre</p><h2>Same clinic. A clearer way in.</h2></div><p>Compare the August 2026 homepage with today’s website. Drag the control to see how the navigation and consultation journey changed.</p></div>
-          <Comparison/>
+          <div className="work-head">
+            <div><p className="work-kicker">Selected work <span>0{work.length} projects</span></p><h2 id="work-title">Healthcare work, <em>in motion.</em></h2></div>
+            <p>Explore real websites we’ve designed and developed for healthcare brands. Switch between desktop and mobile to see each build on both screens.</p>
+          </div>
+          <WorkGallery items={work}/>
         </div>
       </section>
 
-      <section className="section shell included-section" id="included">
-        <div className="section-head"><div><p className="eyebrow">What’s included</p><h2>Built for your patients.<br/>Ready for your team.</h2></div><p>We agree the page count, integrations and scope with you before development starts.</p></div>
-        <div className="included-grid">{included.map(({icon:Icon,title,copy})=><article key={title}><span className="icon-tile"><Icon size={23} aria-hidden="true"/></span><div><h3>{title}</h3><p>{copy}</p></div></article>)}</div>
-        <p className="scope-note">Custom requirements, additional pages, hosting, domains and third-party fees are agreed separately.</p>
+      <section className="reels-section" id="landing-pages" aria-labelledby="reels-title">
+        <div className="shell reels-head">
+          <div><p className="work-kicker">Treatment landing pages <span>{reels.length} live pages</span></p><h2 id="reels-title">Landing pages built <em>for enquiries.</em></h2></div>
+          <p>One page for one treatment, written for the patient holding the phone. Every reel is a real page, recorded on mobile.</p>
+        </div>
+        <LandingReels items={reels}/>
+        <div className="shell landing-offer">
+          <p className="offer-price"><small>Landing pages from</small> ₹4,999</p>
+          <ul>{landingHighlights.map(item=><li key={item}><Check size={15} aria-hidden="true"/>{item}</li>)}</ul>
+          <Action source="landing-reels">Get your landing page quote</Action>
+        </div>
       </section>
 
-      <section className="section delivery" id="timeline">
+      <section className="discover" id="discoverability" aria-labelledby="discover-title">
         <div className="shell">
-          <div className="section-head"><div><p className="eyebrow">The delivery plan</p><h2>From brief to launch<br/>in 10 days.</h2></div><p id="delivery-note">* {campaign.timeline}</p></div>
-          <ol className="timeline">{phases.map(([day,title,copy])=><li key={day}><span className="timeline-dot"/><p className="eyebrow">{day}</p><h3>{title}</h3><p>{copy}</p></li>)}</ol>
-        </div>
-      </section>
-
-      <section className="section shell" id="assessment">
-        <div className="assessment">
-          <div><p className="eyebrow">Complimentary assessment</p><h2>Start with a look at your current website.</h2></div>
-          <div className="assessment-detail">
-            <p>Share a few details about your practice. We’ll review your digital presence and discuss what your patients need from the site.</p>
-            <p className="offer-condition"><Check size={19} aria-hidden="true"/> Qualifying projects may include up to 12 months of basic maintenance, subject to confirmed terms.</p>
-            <Action source="bonus">Request My Complimentary Assessment</Action>
+          <div className="discover-head">
+            <p className="eyebrow">Search &amp; AI discoverability</p>
+            <h2 id="discover-title">Your hospital deserves <em>to be discovered.</em></h2>
+            <p>Patients search before they call. We build your website so search engines and AI-powered search can understand who you are, what you treat and where you are, and so the patients who find you feel confident enough to enquire.</p>
+          </div>
+          <ol className="pillars">{pillars.map(pillar=><li key={pillar.n}><span>{pillar.n}</span><h3>{pillar.title}</h3><p>{pillar.copy}</p></li>)}</ol>
+          <div className="readiness">
+            <h3>What we set up</h3>
+            <dl>{readiness.map(([term,copy])=><div key={term}><dt>{term}</dt><dd>{copy}</dd></div>)}</dl>
+            <p className="readiness-note">Search engines and AI platforms decide what they show. We don’t promise rankings, indexing, AI citations or patient numbers.</p>
           </div>
         </div>
       </section>
 
-      <section className="section faq-section" id="faq">
-        <div className="shell faq-grid"><div><p className="eyebrow">Before you enquire</p><h2>Common questions.</h2><a className="quiet-link" href={'tel:'+company.phone}>Speak with Invictus <ArrowUpRight size={17}/></a></div>
-        <div className="faq-list">{faqs.map(([question,answer])=><details key={question}><summary>{question}<ChevronDown size={19} aria-hidden="true"/></summary><p>{answer}</p></details>)}</div></div>
+      <section className="search-proof" id="search-proof" aria-labelledby="proof-title">
+        <div className="shell">
+          <div className="proof-head">
+            <div><p className="eyebrow">Seen in search</p><h2 id="proof-title">Be found. Be trusted. <em>Be contacted.</em></h2></div>
+            <p>What patients see when they search for hospitals we’ve built for by name.</p>
+          </div>
+          <SearchProof items={proof}/>
+          <p className="proof-note">Illustrative search visibility observed at the time of capture. Search results may vary. Branded searches shown; they are not evidence of ranking for general searches.</p>
+        </div>
       </section>
 
-      <section className="section closing" aria-labelledby="closing-title">
-        <div className="shell closing-grid">
-          <div><p className="eyebrow">Christmas website upgrade</p><h2 id="closing-title">Give patients a clearer way to find you.</h2></div>
-          <div className="closing-actions"><Action source="closing" light/><a className="quiet-link" href={'tel:'+company.phone}>Call Invictus <ArrowUpRight size={17}/></a></div>
+      <section className="included" id="included" aria-labelledby="included-title">
+        <div className="shell included-grid">
+          <div className="included-intro">
+            <p className="eyebrow">Healthcare websites</p>
+            <h2 id="included-title">Everything your hospital needs <em>to get online.</em></h2>
+            <p className="offer-price"><small>Websites from</small> ₹18,999</p>
+            <Action source="included">Get your website quote</Action>
+            <p className="scope-note">Page count, hosting, domains, third-party fees and maintenance terms are confirmed in your quotation.</p>
+          </div>
+          <div className="included-groups">{included.map(group=><article key={group.id} className={'included-group group-'+group.id}>
+            <div className="group-media"><Image src={group.image} alt={group.alt} width={group.w} height={group.h} sizes="(max-width: 700px) 90vw, 320px"/></div>
+            <div><h3>{group.title}</h3><ul>{group.items.map(item=><li key={item}><Check size={15} aria-hidden="true"/>{item}</li>)}</ul></div>
+          </article>)}</div>
         </div>
+      </section>
+
+      <section className="section closing" id="assessment" aria-labelledby="closing-title">
+        <div className="shell closing-grid">
+          <div><p className="eyebrow">Christmas 2026</p><h2 id="closing-title">Tell us about <em>your hospital.</em></h2>
+            <p className="closing-note"><Check size={17} aria-hidden="true"/> Every enquiry includes a complimentary review of your current digital presence. Qualifying projects may include up to 12 months of basic maintenance, subject to confirmed terms.</p></div>
+          <div className="closing-actions"><Action source="closing" light>Get your website quote</Action><Action source="landing-closing" small>Get your landing page quote</Action></div>
+        </div>
+      </section>
+
+      <section className="section delivery" id="timeline">
+        <div className="shell">
+          <div className="section-head"><div><p className="eyebrow">The delivery plan</p><h2>From brief to launch <em>in 10 days.</em></h2></div><p id="delivery-note">* {campaign.timeline}</p></div>
+          <ol className="timeline">{phases.map(([day,title,copy])=><li key={day}><span className="timeline-dot"/><p className="eyebrow">{day}</p><h3>{title}</h3><p>{copy}</p></li>)}</ol>
+        </div>
+      </section>
+
+      <section className="section faq-section" id="faq">
+        <div className="shell faq-grid"><div><p className="eyebrow">Before you enquire</p><h2>Common <em>questions.</em></h2><a className="quiet-link" href={'tel:'+company.phone}>Speak with Invictus <ArrowUpRight size={17}/></a></div>
+        <div className="faq-list">{faqs.map(([question,answer])=><details key={question}><summary>{question}<ChevronDown size={19} aria-hidden="true"/></summary><p>{answer}</p></details>)}</div></div>
       </section>
     </main>
 
@@ -160,8 +203,8 @@ export default function CampaignPage() {
         <div><a href={'mailto:'+company.email}>{company.email}</a><a href={'tel:'+company.phone}>+91 63697 57054</a></div>
         <div className="footer-links"><a href={route+'/privacy'}>Privacy notice</a><a href={route+'/terms'}>Campaign terms</a><PrivacyChoices/><a href={company.website}>Company website <ArrowUpRight size={15}/></a></div>
       </div>
-      <div className="shell footer-mark"><Image src="/media/igt-wide.webp" alt="" width={1600} height={450} unoptimized/></div>
+      <div className="shell footer-mark"><Image src="/media/igt-on-dark.webp" alt="" width={1200} height={349} unoptimized/></div>
     </footer>
-    <div className="sticky" hidden><Action source="sticky"/></div>
+    <div className="sticky" hidden><Action source="sticky">Get your website quote</Action></div>
   </CampaignClient>;
 }

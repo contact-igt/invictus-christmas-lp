@@ -1,111 +1,89 @@
-type Preview = {
-  video: HTMLVideoElement;
-  ratio: number;
-  preference: 'auto' | 'play' | 'pause';
-  starting: boolean;
-};
+/**
+ * Page-level playback coordinator.
+ *
+ * Each video stage (the hero laptop, the portfolio gallery) registers its element.
+ * The coordinator grants playback to at most one stage at a time: the most visible one,
+ * and none while the tab is hidden or a dialog is open. Stages own their own clips,
+ * sequencing and user preferences; they only play while they hold the grant.
+ */
+type Stage = { element:Element; ratio:number; granted:boolean; onGrant:(granted:boolean)=>void };
 
-const startAt = .5;
-const holdAt = .38;
+const startAt = .42;  // a stage must be this visible to take playback
+const holdAt = .18;   // the current stage keeps playback until it drops below this
 
 export function createPlayback() {
-  const previews = new Map<HTMLVideoElement, Preview>();
-  let active: Preview | undefined;
+  const stages = new Map<Element, Stage>();
   let observer: IntersectionObserver | undefined;
-  let reduced: MediaQueryList | undefined;
   let blocked = false;
+  let connected = false;
 
-  function select(next?: Preview) {
-    if (active === next) return;
-    const previous = active;
-    active = next;
-    previous?.video.pause();
-    if (!next) return;
-    const {video} = next;
-    video.muted = true;
-    if (!video.getAttribute('src') || video.error) {
-      const useMobileClip = video.dataset.mobile && matchMedia('(max-width: 760px)').matches;
-      const supportsMp4 = video.canPlayType('video/mp4; codecs="avc1.42E01E"');
-      video.src = (useMobileClip ? video.dataset.mobile : supportsMp4 ? video.dataset.mp4 : video.dataset.webm) ?? video.dataset.mp4 ?? '';
+  function grant(next?: Stage) {
+    for (const stage of stages.values()) {
+      const granted = stage === next;
+      if (stage.granted !== granted) {
+        stage.granted = granted;
+        stage.onGrant(granted);
+      }
     }
-    next.starting = true;
-    void video.play().then(() => {
-      if (active !== next) video.pause();
-    }).catch(() => {
-      // Keep the poster and explicit play control available if policy blocks playback.
-    }).finally(() => {
-      next.starting = false;
-    });
   }
 
   function sync() {
-    if (blocked || document.hidden) {
-      select();
-      return;
+    if (!connected || blocked || document.hidden) return grant();
+    const current = [...stages.values()].find(stage => stage.granted);
+    if (current && current.ratio >= holdAt) {
+      // Hand over only when another stage is clearly more visible.
+      const rival = [...stages.values()].find(stage => stage !== current && stage.ratio >= startAt && stage.ratio > current.ratio + .25);
+      return grant(rival ?? current);
     }
-    const allowed = (preview: Preview) =>
-      preview.preference !== 'pause' && (!reduced?.matches || preview.preference === 'play');
-    if (active && active.ratio >= holdAt && allowed(active)) return;
-
-    let best: Preview | undefined;
-    for (const preview of previews.values()) {
-      if (preview.ratio >= startAt && allowed(preview) && (!best || preview.ratio > best.ratio)) best = preview;
+    let best: Stage | undefined;
+    for (const stage of stages.values()) {
+      if (stage.ratio >= startAt && (!best || stage.ratio > best.ratio)) best = stage;
     }
-    select(best);
+    grant(best);
   }
+
+  const thresholds = [0, .1, holdAt, .3, startAt, .55, .7, .85, 1];
 
   return {
     connect() {
-      reduced = matchMedia('(prefers-reduced-motion: reduce)');
-      reduced.addEventListener('change', sync);
+      connected = true;
       document.addEventListener('visibilitychange', sync);
       if ('IntersectionObserver' in window) {
         observer = new IntersectionObserver(entries => {
           for (const entry of entries) {
-            const preview = previews.get(entry.target as HTMLVideoElement);
-            if (preview) preview.ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+            const stage = stages.get(entry.target);
+            if (stage) stage.ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
           }
           sync();
-        }, {threshold:[0, holdAt, startAt, .75, 1]});
-        for (const {video} of previews.values()) observer.observe(video);
+        }, {threshold:thresholds});
+        for (const element of stages.keys()) observer.observe(element);
+      } else {
+        for (const stage of stages.values()) stage.ratio = 1;
+        sync();
       }
       return () => {
         observer?.disconnect();
         observer = undefined;
+        connected = false;
         document.removeEventListener('visibilitychange', sync);
-        reduced?.removeEventListener('change', sync);
-        reduced = undefined;
-        select();
+        grant();
       };
     },
-    register(video: HTMLVideoElement) {
-      previews.set(video, {video, ratio:0, preference:'auto', starting:false});
-      observer?.observe(video);
+    register(element: Element, onGrant: (granted:boolean)=>void) {
+      stages.set(element, {element, ratio:observer ? 0 : connected ? 1 : 0, granted:false, onGrant});
+      observer?.observe(element);
+      sync();
       return () => {
-        observer?.unobserve(video);
-        if (active?.video === video) select();
-        previews.delete(video);
+        observer?.unobserve(element);
+        const stage = stages.get(element);
+        stages.delete(element);
+        if (stage?.granted) stage.onGrant(false);
+        sync();
       };
     },
     setBlocked(value: boolean) {
       blocked = value;
       sync();
-    },
-    toggle(video: HTMLVideoElement) {
-      const preview = previews.get(video);
-      if (!preview || blocked || document.hidden) return false;
-      if (!video.paused || preview.starting) {
-        preview.preference = 'pause';
-        if (active === preview) select();
-        else video.pause();
-        sync();
-        return false;
-      }
-      preview.preference = 'play';
-      // Reselect synchronously to retain the user gesture after a denied autoplay.
-      if (active === preview) select();
-      select(preview);
-      return true;
     },
   };
 }

@@ -1,19 +1,18 @@
 'use client';
 
 import Image from 'next/image';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleCheck, Maximize2, MessageCircle, Pause, Play as PlayIcon, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleCheck, MessageCircle, Pause, Play as PlayIcon, X } from 'lucide-react';
 import { attributionKeys, businessTypes, channels, company, objectives, route } from '@/lib/campaign.mjs';
-import type { projects } from './content';
+import type { logos as clientLogos } from './content';
 import { createPlayback } from './playback';
 
-type Project = typeof projects[number];
 type EventData = Record<string,string|number|boolean>;
 type CampaignWindow = Window & {
   dataLayer?: Array<EventData | IArguments>;
   turnstile?: { render: (target: HTMLElement, settings: Record<string,unknown>) => string; reset: (id: string) => void; remove:(id:string)=>void };
 };
-type View = {kind:'form'; source:string} | {kind:'video'; project:Project} | {kind:'privacy'};
+type View = {kind:'form'; source:string} | {kind:'privacy'};
 type Receipt = {receipt:string|null; duplicate:boolean; waiting:boolean; status?:string; bonusConfirmed?:boolean};
 const appWindow = () => window as CampaignWindow;
 function consentCommand(command: 'default' | 'update', allowed: boolean) {
@@ -34,6 +33,11 @@ const useCampaign = () => {
   if (!ctx) throw new Error('Campaign context is unavailable.');
   return ctx;
 };
+/** Playback coordinator and analytics for the video stages in showcase.tsx. */
+export function useStage() {
+  const {playback,emit} = useCampaign();
+  return {playback,emit};
+}
 const Context = createContext<{
   waiting:boolean; playback:ReturnType<typeof createPlayback>; open:(view:View)=>void; emit:(event:string, data?:EventData)=>void;
   consent:()=>boolean; setConsent:(allow:boolean)=>void;
@@ -139,19 +143,13 @@ export function CampaignClient({children,waiting,whatsapp,tracking,siteKey}:{
       const target = event.target instanceof Element ? event.target.closest('.mobile-nav nav a') : null;
       target?.closest('details')?.removeAttribute('open');
     }}>{children}</div>
-    <dialog ref={dialog} className={view?.kind === 'video' ? 'dialog video-dialog' : 'dialog'} aria-labelledby="dialog-title" onCancel={event=>{
+    <dialog ref={dialog} className="dialog" aria-labelledby="dialog-title" onCancel={event=>{
       event.preventDefault();
       dismiss();
     }} onClick={event=>{if(event.target===event.currentTarget && view?.kind !== 'form') dismiss()}}>
       {view && <div className="dialog-inner">
         <button type="button" className="dialog-close" aria-label="Close dialog" onClick={dismiss}><X size={23}/></button>
         {view.kind==='form' && <Qualification source={view.source} whatsapp={whatsapp} siteKey={siteKey} conversion={conversion}/>}
-        {view.kind==='video' && <><p className="eyebrow">{view.project.specialty}</p><h2 id="dialog-title" tabIndex={-1}>{view.project.name}</h2>
-          <video controls playsInline preload="metadata" poster={'/media/'+view.project.id+'.webp'} onPlay={()=>emit('portfolio_video_play',{project:view.project.id})} aria-label={view.project.name+' silent website walkthrough'}>
-            <source src={'/media/'+view.project.id+'.mp4'} type="video/mp4"/><source src={'/media/'+view.project.id+'.webm'} type="video/webm"/>
-          </video>
-          <p className="video-note">Silent walkthrough of the website homepage.</p><a className="quiet-link" href={view.project.url} target="_blank" rel="noreferrer">View website <ArrowUpRight size={16}/></a>
-        </>}
         {view.kind==='privacy' && <><h2 id="dialog-title" tabIndex={-1}>Privacy choices</h2><p>Allow optional campaign analytics and advertising attribution. Your enquiry can be submitted with either choice.</p><div className="actions">
           <button className="button" onClick={()=>{setConsent(true);dismiss()}}>Allow analytics</button>
           <button className="button outline" onClick={()=>{setConsent(false);dismiss()}}>Use essential features only</button>
@@ -169,44 +167,16 @@ export function PrivacyChoices() {
 export function Action({source,children,small,light}:{source:string;children?:ReactNode;small?:boolean;light?:boolean}) {
   const {waiting,open} = useCampaign();
   return <button type="button" className={['button',small?'button-small':'',light?'light':''].join(' ')} onClick={()=>open({kind:'form',source})}>
-    {waiting ? 'Join the waiting list' : children ?? 'Unlock My Christmas Offer'} <ArrowRight size={small?16:19} aria-hidden="true"/>
+    {waiting ? 'Join the waiting list' : children ?? 'Get your website quote'} <ArrowRight size={small?16:19} aria-hidden="true"/>
   </button>;
 }
 
-export function ProjectFilm({project,hero=false}:{project:Project;hero?:boolean}) {
-  const {playback,open,emit} = useCampaign();
-  const video = useRef<HTMLVideoElement>(null);
-  const [playing,setPlaying] = useState(false);
-
-  useEffect(()=>{
-    const node=video.current;
-    if (node) return playback.register(node);
-  },[playback]);
-
-  const preview=' / '+project.name;
-  return <div className="project-film">
-    <video ref={video} muted loop playsInline preload="none" poster={'/media/'+project.id+'.webp'}
-      data-mp4={'/media/'+project.id+'.mp4'} data-webm={'/media/'+project.id+'.webm'}
-      data-mobile={hero?'/media/birthwave-hero.mp4':undefined}
-      aria-label={project.name+' silent website walkthrough'}
-      onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>setPlaying(false)}/>
-    <div className="film-controls">
-      <button type="button" className="inline-play" onClick={()=>{
-        if (video.current && playback.toggle(video.current)) emit('portfolio_video_play',{project:project.id});
-      }} aria-label={(playing?'Pause':'Play')+preview}>
-        {playing?<Pause size={16}/>:<PlayIcon size={15} fill="currentColor"/>}
-      </button>
-      <button type="button" onClick={()=>open({kind:'video',project})} aria-label={'Open '+project.name+' full walkthrough'} title="Open full walkthrough"><Maximize2 size={17}/></button>
-    </div>
-  </div>;
-}
-
-export function ClockedLogos({logos}:{logos:string[][]}) {
+export function ClockedLogos({logos}:{logos:typeof clientLogos}) {
   const [paused,setPaused] = useState(false);
   return <div className="logo-band">
-    <div className={'logos '+(paused?'paused':'')} tabIndex={0} aria-label="Healthcare client logos">
-      <div className="logo-track">{[false,true].map(clone=><ul key={String(clone)} aria-hidden={clone || undefined} className="logo-set">{logos.map(([id,name])=>
-        <li key={id}><Image unoptimized loading="lazy" src={'/media/'+id+'.webp'} alt={clone?'':name} width={160} height={60}/></li>
+    <div className={'logos '+(paused?'paused':'')} tabIndex={0} role="group" aria-label="Healthcare client logos">
+      <div className="logo-track">{[false,true].map(clone=><ul key={String(clone)} aria-hidden={clone || undefined} className="logo-set">{logos.map(({id,name,width,height,scale})=>
+        <li key={id} style={{'--logo-scale':scale} as CSSProperties}><Image unoptimized loading="eager" src={'/media/'+id+'.webp'} alt={clone?'':name} width={width} height={height}/></li>
       )}</ul>)}</div>
     </div>
     <button type="button" className="logo-motion" aria-pressed={paused} aria-label={paused?'Resume logo motion':'Pause logo motion'} onClick={()=>setPaused(!paused)}>{paused?<PlayIcon size={15}/>:<Pause size={15}/>}</button>
@@ -228,7 +198,8 @@ function Qualification({source,whatsapp,siteKey,conversion}:{
 }) {
   const {waiting,emit,consent,setConsent}=useCampaign();
   const [step,setStep] = useState(0);
-  const [lead,setLead] = useState(initial);
+  const landing = source.startsWith('landing');
+  const [lead,setLead] = useState(()=>({...initial, objective: landing ? 'Treatment landing page' : 'New website'}));
   const [attributionConsent,setAttributionConsent] = useState(()=>consent());
   const [errors,setErrors] = useState<Record<string,string>>({});
   const [message,setMessage] = useState('');
@@ -391,7 +362,7 @@ function Qualification({source,whatsapp,siteKey,conversion}:{
   </div>;
 
   return <>
-    <p className="eyebrow">{waiting?'Christmas waiting list':'Christmas offer eligibility'}</p>
+    <p className="eyebrow">{waiting?'Christmas waiting list':landing?'Landing page enquiry · from ₹4,999':'Website enquiry · from ₹18,999'}</p>
     <h2 id="dialog-title" tabIndex={-1} ref={heading}>{titles[step]}</h2>
     <p className="step-number">Step {step+1} of 3</p>
     <div className="step-track" aria-hidden="true">{[0,1,2].map(i=><span key={i} className={i<=step?'active':''}/>)}</div>
@@ -435,7 +406,7 @@ function Qualification({source,whatsapp,siteKey,conversion}:{
       <div className="trap" aria-hidden="true"><label>Company website confirmation<input name="companyWebsite" tabIndex={-1} autoComplete="off"/></label></div>
       {message&&<p className="submission-error" role="alert">{message}</p>}
       <div className="form-actions">{step>0&&<button type="button" className="quiet-link" disabled={submitting} onClick={()=>{setMessage('');setStep(step-1)}}><ArrowLeft size={17}/> Back</button>}
-        <button className="button" disabled={submitting} type="submit">{submitting?'Saving your enquiry…':step<2?'Continue':waiting?'Join the waiting list':'Unlock My Christmas Offer'} <ArrowRight size={18}/></button></div>
+        <button className="button" disabled={submitting} type="submit">{submitting?'Saving your enquiry…':step<2?'Continue':waiting?'Join the waiting list':landing?'Request landing page quote':'Request website quote'} <ArrowRight size={18}/></button></div>
     </form>
   </>;
 }
