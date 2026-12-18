@@ -21,11 +21,11 @@ async function forwardToGoogleSheet(leadId: string, waitingList: boolean, lead: 
   attribution: Record<string, string | undefined>;
 }) {
   try {
-    await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+    const res = await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       redirect: 'follow',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(12000),
       body: JSON.stringify({
         leadId,
         date: new Date().toISOString(),
@@ -39,8 +39,11 @@ async function forwardToGoogleSheet(leadId: string, waitingList: boolean, lead: 
         attribution: lead.attribution,
       }),
     });
-  } catch {
-    // Do not fail the lead submission if the Google Sheet webhook is unreachable.
+    if (!res.ok) {
+      console.error('Google Sheet webhook returned non-OK status:', res.status);
+    }
+  } catch (err) {
+    console.error('Google Sheet webhook error:', err);
   }
 }
 
