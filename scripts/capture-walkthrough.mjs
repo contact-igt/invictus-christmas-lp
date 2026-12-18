@@ -24,6 +24,15 @@ async function record(mode) {
   await page.goto(url, {waitUntil:'load', timeout:45000});
   await page.evaluate(async () => { await document.fonts.ready; });
   await page.waitForTimeout(2500);
+  // Close a promotional popup if the site opens one, then let entrance animations settle.
+  const close = page.locator('button[aria-label="Close" i], [aria-modal=true] button[aria-label*="close" i]').first();
+  if (await close.waitFor({state:'visible', timeout:4000}).then(() => true, () => false)) {
+    await close.click().catch(() => {});
+    await page.waitForTimeout(800);
+  }
+  // CSS smooth scrolling would cancel each scripted frame, so record with instant scrolling.
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.body.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); });
+  await page.waitForTimeout(1500);
   const lead = (Date.now() - started) / 1000;
   // Slow, even scroll so the footage reads like a guided walkthrough.
   const distance = mobile ? 2600 : 2200;

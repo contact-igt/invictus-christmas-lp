@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 
 import { ArrowLeft, ArrowRight, ArrowUpRight, Monitor, Pause, Play, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -78,6 +79,8 @@ export function HeroShowcase({items}:{items:Work[]}) {
   const [playing,setPlaying] = useState(false);
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const compact = useMedia('(max-width: 900px)');
+  // On phones the hero shows each site's real mobile walkthrough in a phone, in front of the laptop.
+  const handheld = useMedia('(max-width: 700px)');
   const indexRef = useRef(index);
   useLayoutEffect(()=>{ indexRef.current = index; },[index]);
 
@@ -87,7 +90,7 @@ export function HeroShowcase({items}:{items:Work[]}) {
   },[playback]);
 
   const run = granted && !userPaused && (!reduced || userPlay);
-  const source = useCallback((i:number)=>compact ? items[i].desktop.small ?? items[i].desktop.src : items[i].desktop.src,[compact,items]);
+  const source = useCallback((i:number)=>handheld ? items[i].mobile.src : compact ? items[i].desktop.small ?? items[i].desktop.src : items[i].desktop.src,[handheld,compact,items]);
 
   const load = useCallback((i:number)=>{
     const node = videos.current[i];
@@ -156,18 +159,27 @@ export function HeroShowcase({items}:{items:Work[]}) {
   };
 
   const current = items[shown];
-  return <figure className="hero-showcase">
-    <div ref={stage} className="hero-laptop-wrap">
-      <Laptop domain={current.domain} className="hero-laptop">
+  const screens = <>
         {items.map((item,i)=><video key={item.id} ref={node=>{videos.current[i]=node}}
-          className={i===shown?'is-on':''} muted playsInline preload={i===0?'metadata':'none'} poster={item.desktop.poster}
+          className={i===shown?'is-on':''} muted playsInline preload={i===0?'metadata':'none'} poster={handheld?item.mobile.poster:item.desktop.poster}
           aria-hidden={i!==shown || undefined} aria-label={i===shown?item.name+' website walkthrough, silent':undefined}
           onPlaying={()=>{ if (i===indexRef.current) { setShown(i); setPlaying(true); } }}
           onPause={()=>{ if (i===indexRef.current) setPlaying(false); }}
           onEnded={()=>{ if (i===indexRef.current && !reduced) setIndex((i+1)%items.length); }}
           onError={()=>{ if (i===indexRef.current && run) window.setTimeout(()=>setIndex((i+1)%items.length),900); }}/>)}
         {blocked && !playing && <button type="button" className="screen-start" onClick={toggle}><Play size={18} fill="currentColor"/> Play walkthrough</button>}
-      </Laptop>
+  </>;
+  return <figure className={'hero-showcase'+(handheld?' is-handheld':'')}>
+    <div ref={stage} className="hero-laptop-wrap">
+      {handheld
+        ? <div className="hero-duo">
+            {/* The laptop keeps the desktop build in view as a still; only the phone plays. */}
+            <Laptop domain={current.domain} className="hero-laptop hero-duo-laptop">
+              {items.map((item,i)=><Image key={item.id} src={item.desktop.poster} alt="" fill sizes="360px" className={i===shown?'is-on':''} priority={i===0}/>)}
+            </Laptop>
+            <div className="hero-duo-phone"><Phone>{screens}</Phone></div>
+          </div>
+        : <Laptop domain={current.domain} className="hero-laptop">{screens}</Laptop>}
     </div>
     <figcaption className="hero-reel">
       <span className="sr-only" aria-live="polite">Now showing {current.name}</span>
@@ -175,7 +187,7 @@ export function HeroShowcase({items}:{items:Work[]}) {
         {playing?<Pause size={14}/>:<Play size={14} fill="currentColor"/>}
       </button>
       <ol>{items.map((item,i)=><li key={item.id}>
-        <button type="button" className={i===index?'is-active':''} aria-pressed={i===index} onClick={()=>select(i)}>
+        <button type="button" className={i===index?'is-active':''} aria-pressed={i===index} aria-label={'Show '+item.name} onClick={()=>select(i)}>
           <span className="reel-bar"><span ref={node=>{bars.current[i]=node}}/></span>
           <span className="reel-name">{item.short}</span>
         </button>
@@ -549,5 +561,63 @@ export function SearchProof({items}:{items:Proof[]}) {
         </dl>
       </figcaption>
     </figure>
+  </div>;
+}
+
+/* ───────────────────────── Delivery plan ───────────────────────── */
+
+const outcomes = ['Scope and page list agreed','Visual direction ready for your review','Working site on a private preview link','Checked on phones, tablets and desktops','Live website and a team walkthrough'];
+
+export function DeliveryPlan({phases}:{phases:string[][]}) {
+  const root = useRef<HTMLDivElement>(null);
+  const [active,setActive] = useState(0);
+  const [seen,setSeen] = useState(false);
+  const [held,setHeld] = useState(false);
+  const reduced = useMedia('(prefers-reduced-motion: reduce)');
+  const n = phases.length;
+
+  // Draw the line once the plan scrolls into view.
+  useEffect(()=>{
+    const node = root.current;
+    if (!node) return;
+    const io = new IntersectionObserver(([entry])=>{ if (entry.isIntersecting) { setSeen(true); io.disconnect(); } },{threshold:.35});
+    io.observe(node);
+    return ()=>io.disconnect();
+  },[]);
+
+  // Walk through the phases until the visitor picks one.
+  useEffect(()=>{
+    if (!seen || held || reduced) return;
+    const timer = window.setInterval(()=>setActive(i=>(i+1)%n),3200);
+    return ()=>window.clearInterval(timer);
+  },[seen,held,reduced,n]);
+
+  const pick = (i:number) => { setHeld(true); setActive(i); };
+  const onKey = (event:React.KeyboardEvent, i:number) => {
+    const move = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (!move) return;
+    event.preventDefault();
+    const next = (i+move+n)%n;
+    pick(next);
+    root.current?.querySelectorAll<HTMLButtonElement>('.plan-step')[next]?.focus();
+  };
+  const [day,title] = phases[active];
+
+  return <div ref={root} className={'plan'+(seen||reduced?' is-seen':'')} style={{'--plan':(active/(n-1))} as CSSProperties}>
+    <div className="plan-rail">
+    <div className="plan-track" aria-hidden="true"><span/></div>
+    <ol className="plan-steps">
+      {phases.map(([d,t,copy],i)=><li key={d} className={(i===active?'is-active':'')+(i<active?' is-done':'')} style={{'--i':i} as CSSProperties}>
+        <button type="button" className="plan-step" aria-current={i===active?'step':undefined}
+          onClick={()=>pick(i)} onMouseEnter={()=>pick(i)} onFocus={()=>pick(i)} onKeyDown={event=>onKey(event,i)}>
+          <span className="plan-dot" aria-hidden="true"/>
+          <span className="plan-day">{d}</span>
+          <span className="plan-title">{t}</span>
+          <span className="plan-copy">{copy}</span>
+        </button>
+      </li>)}
+    </ol>
+    </div>
+    <p className="plan-outcome" aria-live="polite"><span>{day} · {title}</span>{outcomes[active]}</p>
   </div>;
 }

@@ -53,7 +53,7 @@ export function CampaignClient({children,waiting,whatsapp,tracking,siteKey}:{
   useEffect(()=>{
     const bar = document.querySelector<HTMLElement>('.sticky');
     if (!bar) return;
-    const inline = document.querySelectorAll('.hero-actions .button, .closing-actions .button');
+    const inline = document.querySelectorAll('.hero-actions .button, .final-actions .button');
     if (!('IntersectionObserver' in window)) {
       bar.hidden = false;
       return;
@@ -167,7 +167,7 @@ export function PrivacyChoices() {
 export function Action({source,children,small,light}:{source:string;children?:ReactNode;small?:boolean;light?:boolean}) {
   const {waiting,open} = useCampaign();
   return <button type="button" className={['button',small?'button-small':'',light?'light':''].join(' ')} onClick={()=>open({kind:'form',source})}>
-    {waiting ? 'Join the waiting list' : children ?? 'Get your website quote'} <ArrowRight size={small?16:19} aria-hidden="true"/>
+    {waiting ? 'Join the waiting list' : children ?? 'Start My Website Upgrade'} <ArrowRight size={small?16:19} aria-hidden="true"/>
   </button>;
 }
 
@@ -406,7 +406,7 @@ function Qualification({source,whatsapp,siteKey,conversion}:{
       <div className="trap" aria-hidden="true"><label>Company website confirmation<input name="companyWebsite" tabIndex={-1} autoComplete="off"/></label></div>
       {message&&<p className="submission-error" role="alert">{message}</p>}
       <div className="form-actions">{step>0&&<button type="button" className="quiet-link" disabled={submitting} onClick={()=>{setMessage('');setStep(step-1)}}><ArrowLeft size={17}/> Back</button>}
-        <button className="button" disabled={submitting} type="submit">{submitting?'Saving your enquiry…':step<2?'Continue':waiting?'Join the waiting list':landing?'Request landing page quote':'Request website quote'} <ArrowRight size={18}/></button></div>
+        <button className="button" disabled={submitting} type="submit">{submitting?'Saving your enquiry…':step<2?'Continue':waiting?'Join the waiting list':landing?'Create My Landing Page':'Start My Website Upgrade'} <ArrowRight size={18}/></button></div>
     </form>
   </>;
 }

@@ -9,7 +9,7 @@ const results = [];
 const ok = (name, detail='') => { results.push(['PASS', name, detail]); console.log('PASS', name, detail); };
 
 const t = (page, sel) => page.$eval(sel, v => ({t:v.currentTime, paused:v.paused, src:v.currentSrc}));
-const heroVideo = '.hero-laptop video.is-on';
+const heroVideo = '.hero-laptop-wrap video.is-on';
 
 async function run(browserType, label, viewport, opts={}) {
   const browser = await browserType.launch(browserType === chromium ? {channel:'chrome'} : {});
@@ -27,7 +27,7 @@ async function run(browserType, label, viewport, opts={}) {
 
   if (opts.reduced) {
     await page.waitForTimeout(2500);
-    const v = await t(page, '.hero-laptop video');
+    const v = await t(page, '.hero-laptop-wrap video');
     assert.ok(v.paused, 'hero should not autoplay under reduced motion');
     const track = await page.$eval('.logo-track', n => getComputedStyle(n).animationName);
     assert.equal(track, 'none');
@@ -40,13 +40,13 @@ async function run(browserType, label, viewport, opts={}) {
   const a = await t(page, heroVideo); await page.waitForTimeout(600); const b = await t(page, heroVideo);
   assert.ok(b.t > a.t, 'hero playhead advances');
   const firstSrc = b.src;
-  await page.waitForFunction(src => { const v = document.querySelector('.hero-laptop video.is-on'); return v && v.currentSrc && v.currentSrc !== src && !v.paused; }, firstSrc, {timeout:15000});
+  await page.waitForFunction(src => { const v = document.querySelector('.hero-laptop-wrap video.is-on'); return v && v.currentSrc && v.currentSrc !== src && !v.paused; }, firstSrc, {timeout:15000});
   const switched = await t(page, heroVideo);
   ok(tag+' hero', `playing ${b.t.toFixed(2)}s, auto-switched ${firstSrc.split('/').pop()} → ${switched.src.split('/').pop()}`);
 
   // Manual project switch
   await page.locator('.hero-reel li button').nth(3).click();
-  await page.waitForFunction(() => document.querySelector('.hero-laptop video.is-on')?.currentSrc.includes('rio'), null, {timeout:10000});
+  await page.waitForFunction(() => document.querySelector('.hero-laptop-wrap video.is-on')?.currentSrc.includes('rio'), null, {timeout:10000});
   ok(tag+' hero manual', 'Rio selected');
 
   // Logo marquee moves

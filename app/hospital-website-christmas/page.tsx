@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { ArrowDown, ArrowUpRight, Check, ChevronDown, Menu } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, CalendarCheck, ChartColumn, Check, ChevronDown, FileCode2, Gauge, Menu, MonitorSmartphone, Network, SearchCheck, TextSearch, Waypoints } from 'lucide-react';
+import { AnswerIllustration, ArchitectureIllustration, DigitalFrontDoor, EnquiryIllustration, SearchIllustration } from './illustrations';
 import { availability, campaign, company, route } from '@/lib/campaign.mjs';
 import { logos, phases, proof, questions, reels, work } from './content';
 import { Action, CampaignClient, ClockedLogos, PrivacyChoices } from './interactions';
-import { HeroShowcase, LandingReels, SearchProof, WorkGallery } from './showcase';
+import { DeliveryPlan, HeroShowcase, LandingReels, SearchProof, WorkGallery } from './showcase';
 import './refinement.css';
 import './showcase.css';
 
@@ -26,18 +27,21 @@ export function generateMetadata(): Metadata {
 const landingHighlights = ['One page for one treatment or campaign','Enquiry form, click-to-call and WhatsApp','Mobile-first, fast-loading build','Content written for the page','Scroll animations','Ad and analytics tracking readiness'];
 
 const pillars = [
-  {n:'01', title:'Google Search visibility', copy:'Crawlable, fast pages with clear titles, descriptions, headings and structured data, so Google can understand your hospital, your specialities and where you are.'},
-  {n:'02', title:'AI search readiness', copy:'SEO is Search Engine Optimisation. AEO is Answer Engine Optimisation: clear, question-led content that AI-powered search can read and summarise accurately. Designed for better discoverability across search engines and AI-powered search.'},
-  {n:'03', title:'Patient confidence and enquiries', copy:'When patients arrive, doctor profiles, treatment information and one-tap calling, WhatsApp and enquiry forms help them take the next step.'},
+  {n:'01', title:'Google Search visibility', Art:SearchIllustration, copy:'Crawlable, fast pages with clear titles, descriptions, headings and structured data, so Google can understand your hospital, your specialities and where you are.'},
+  {n:'02', title:'AI search readiness', Art:AnswerIllustration, copy:'SEO is Search Engine Optimisation. AEO is Answer Engine Optimisation: clear, question-led content that AI-powered search can read and summarise accurately. Designed for better discoverability across search engines and AI-powered search.'},
+  {n:'03', title:'Patient confidence and enquiries', Art:EnquiryIllustration, copy:'When patients arrive, doctor profiles, treatment information and one-tap calling, WhatsApp and enquiry forms help them take the next step.'},
 ];
 
 const readiness = [
-  ['Indexable pages','Server-rendered pages, clean URLs, an XML sitemap and a robots.txt file.'],
-  ['Structured data','Schema.org markup for your hospital, doctors and FAQs where it applies.'],
-  ['Search and AI crawler access','Googlebot, OpenAI’s OAI-SearchBot and Anthropic’s Claude-SearchBot can reach your public pages. Training crawlers such as GPTBot, ClaudeBot and Google-Extended are separate, and you choose whether to allow them.'],
-  ['Page speed','Mobile-first builds checked against Core Web Vitals.'],
-  ['Search Console','Google Search Console setup and sitemap submission when access and scope allow.'],
-  ['Consistent details','Name, address and phone aligned with your Google Business Profile.'],
+  {Icon:SearchCheck, title:'Indexable pages', copy:'Server-rendered pages and clean URLs that search engines can crawl.'},
+  {Icon:Network, title:'XML sitemap', copy:'A sitemap and robots.txt, submitted in Google Search Console when access allows.'},
+  {Icon:FileCode2, title:'Metadata', copy:'Unique titles, descriptions and headings for every page.'},
+  {Icon:Waypoints, title:'Structured data', copy:'Schema.org markup for your hospital, doctors and FAQs where it applies.'},
+  {Icon:TextSearch, title:'SEO and AEO', copy:'Question-led content. Googlebot, OAI-SearchBot and Claude-SearchBot can reach public pages; training crawlers such as GPTBot, ClaudeBot and Google-Extended stay your choice.'},
+  {Icon:MonitorSmartphone, title:'Responsive build', copy:'Designed for phones first, then tablets and desktops.'},
+  {Icon:Gauge, title:'Page speed', copy:'Optimised images and code, checked against Core Web Vitals.'},
+  {Icon:CalendarCheck, title:'Appointment enquiries', copy:'Enquiry forms, click-to-call and WhatsApp on the pages patients use.'},
+  {Icon:ChartColumn, title:'Analytics', copy:'Conversion tracking readiness, so you can see which pages bring enquiries.'},
 ];
 
 const included = [
@@ -70,36 +74,33 @@ export default function CampaignPage() {
       <div className="shell nav-row">
         <a href={route} className="brand" aria-label="Invictus Global Tech, campaign home"><Image className="wordmark" src="/media/igt-on-dark.webp" alt="Invictus Global Tech" width={1200} height={349} priority unoptimized/></a>
         <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([label,id])=><a href={'#'+id} key={id}>{label}</a>)}</nav>
-        <Action source="header" small>Get a quote</Action>
+        <Action source="header" small>Start My Website Upgrade</Action>
         <details className="mobile-nav"><summary aria-label="Open navigation"><Menu size={22}/></summary><nav aria-label="Mobile navigation">{nav.map(([label,id])=><a href={'#'+id} key={id}>{label}</a>)}</nav></details>
       </div>
     </header>
 
     <main id="main">
       <section className="hero" aria-labelledby="hero-title">
-        <div className="shell hero-grid">
-          <div className="hero-copy">
-            <div className="hero-intro">
-            <p className="hero-kicker"><span aria-hidden="true"/>Healthcare websites · Christmas 2026</p>
+        <div className="shell hero-stack">
+          <div className="hero-intro">
+            <p className="hero-kicker"><span aria-hidden="true"/>Christmas 2026 · Healthcare websites</p>
             <h1 id="hero-title">Upgrade your hospital’s <em>digital presence.</em></h1>
-            <p className="hero-lede">Premium healthcare websites and high-converting landing pages.</p>
-            </div>
-            <div className="hero-offer">
-            <dl className="price-list">
-              <div><dt>Healthcare websites</dt><dd><small>from</small> ₹18,999</dd></div>
-              <div><dt>Healthcare landing pages</dt><dd><small>from</small> ₹4,999</dd></div>
-            </dl>
-            <div className="hero-actions">
-              <Action source="hero">Get your website quote</Action>
-              <a href="#work" className="hero-secondary">See the work <ArrowDown size={16} aria-hidden="true"/></a>
-            </div>
-            <ul className="hero-points" aria-label="Every build includes">
-              <li>Mobile-first design</li><li>SEO &amp; AEO ready</li><li>Built for healthcare</li>
-            </ul>
-            <p className="availability">{waiting ? 'Christmas waiting list is open' : left === null ? 'Project availability confirmed on enquiry' : `${left} of 10 project slots available`}</p>
+            <div className="hero-aside">
+              <p className="hero-lede">Patient-first healthcare websites and treatment landing pages, built for every screen.</p>
+              <div className="hero-actions">
+                <Action source="hero">Start My Website Upgrade</Action>
+                <a href="#work" className="hero-secondary">Explore Our Work <ArrowDown size={16} aria-hidden="true"/></a>
+              </div>
             </div>
           </div>
           <HeroShowcase items={work}/>
+          <div className="price-strip">
+            <dl>
+              <div><dt>Healthcare websites</dt><dd><small>from</small> ₹18,999</dd></div>
+              <div><dt>Healthcare landing pages</dt><dd><small>from</small> ₹4,999</dd></div>
+            </dl>
+            <p className="availability">{waiting ? 'Christmas waiting list is open' : left === null ? 'Project availability confirmed on enquiry' : `${left} of 10 project slots available`}</p>
+          </div>
         </div>
       </section>
 
@@ -129,7 +130,7 @@ export default function CampaignPage() {
         <div className="shell landing-offer">
           <p className="offer-price"><small>Landing pages from</small> ₹4,999</p>
           <ul>{landingHighlights.map(item=><li key={item}><Check size={15} aria-hidden="true"/>{item}</li>)}</ul>
-          <Action source="landing-reels">Get your landing page quote</Action>
+          <Action source="landing-reels">Create My Landing Page</Action>
         </div>
       </section>
 
@@ -140,11 +141,15 @@ export default function CampaignPage() {
             <h2 id="discover-title">Your hospital deserves <em>to be discovered.</em></h2>
             <p>Patients search before they call. We build your website so search engines and AI-powered search can understand who you are, what you treat and where you are, and so the patients who find you feel confident enough to enquire.</p>
           </div>
-          <ol className="pillars">{pillars.map(pillar=><li key={pillar.n}><span>{pillar.n}</span><h3>{pillar.title}</h3><p>{pillar.copy}</p></li>)}</ol>
+          <ol className="pillars">{pillars.map(({n,title,Art,copy})=><li key={n}><figure className="pillar-art"><Art/></figure><span>{n}</span><h3>{title}</h3><p>{copy}</p></li>)}</ol>
           <div className="readiness">
-            <h3>What we set up</h3>
-            <dl>{readiness.map(([term,copy])=><div key={term}><dt>{term}</dt><dd>{copy}</dd></div>)}</dl>
-            <p className="readiness-note">Search engines and AI platforms decide what they show. We don’t promise rankings, indexing, AI citations or patient numbers.</p>
+            <div className="readiness-head">
+              <h3>What we set up</h3>
+              <p>The technical foundations behind every website, so search engines and AI-powered search can find, read and trust your pages.</p>
+              <figure className="readiness-art"><ArchitectureIllustration/></figure>
+            </div>
+            <ul className="readiness-grid">{readiness.map(({Icon,title,copy})=><li key={title}><span className="readiness-icon"><Icon size={20} strokeWidth={1.6} aria-hidden="true"/></span><h4>{title}</h4><p>{copy}</p></li>)}</ul>
+            <p className="readiness-note">Illustrations are explanatory diagrams, not search results. Search engines and AI platforms decide what they show; we don’t promise rankings, indexing, AI citations or patient numbers.</p>
           </div>
         </div>
       </section>
@@ -166,7 +171,7 @@ export default function CampaignPage() {
             <p className="eyebrow">Healthcare websites</p>
             <h2 id="included-title">Everything your hospital needs <em>to get online.</em></h2>
             <p className="offer-price"><small>Websites from</small> ₹18,999</p>
-            <Action source="included">Get your website quote</Action>
+            <Action source="included">Start My Website Upgrade</Action>
             <p className="scope-note">Page count, hosting, domains, third-party fees and maintenance terms are confirmed in your quotation.</p>
           </div>
           <div className="included-groups">{included.map(group=><article key={group.id} className={'included-group group-'+group.id}>
@@ -176,18 +181,10 @@ export default function CampaignPage() {
         </div>
       </section>
 
-      <section className="section closing" id="assessment" aria-labelledby="closing-title">
-        <div className="shell closing-grid">
-          <div><p className="eyebrow">Christmas 2026</p><h2 id="closing-title">Tell us about <em>your hospital.</em></h2>
-            <p className="closing-note"><Check size={17} aria-hidden="true"/> Every enquiry includes a complimentary review of your current digital presence. Qualifying projects may include up to 12 months of basic maintenance, subject to confirmed terms.</p></div>
-          <div className="closing-actions"><Action source="closing" light>Get your website quote</Action><Action source="landing-closing" small>Get your landing page quote</Action></div>
-        </div>
-      </section>
-
       <section className="section delivery" id="timeline">
         <div className="shell">
           <div className="section-head"><div><p className="eyebrow">The delivery plan</p><h2>From brief to launch <em>in 10 days.</em></h2></div><p id="delivery-note">* {campaign.timeline}</p></div>
-          <ol className="timeline">{phases.map(([day,title,copy])=><li key={day}><span className="timeline-dot"/><p className="eyebrow">{day}</p><h3>{title}</h3><p>{copy}</p></li>)}</ol>
+          <DeliveryPlan phases={phases}/>
         </div>
       </section>
 
@@ -195,16 +192,55 @@ export default function CampaignPage() {
         <div className="shell faq-grid"><div><p className="eyebrow">Before you enquire</p><h2>Common <em>questions.</em></h2><a className="quiet-link" href={'tel:'+company.phone}>Speak with Invictus <ArrowUpRight size={17}/></a></div>
         <div className="faq-list">{faqs.map(([question,answer])=><details key={question}><summary>{question}<ChevronDown size={19} aria-hidden="true"/></summary><p>{answer}</p></details>)}</div></div>
       </section>
+      <section className="closing final-cta" id="assessment" aria-labelledby="closing-title">
+        <div className="final-art" aria-hidden="true"><DigitalFrontDoor/></div>
+        <div className="shell final-inner">
+          <p className="final-kicker"><span aria-hidden="true"/>Christmas 2026</p>
+          <h2 id="closing-title">Your hospital’s next digital upgrade <em>starts here.</em></h2>
+          <p className="final-lede">Let’s build a website that reflects the quality of care you deliver.</p>
+          <div className="final-actions">
+            <Action source="closing" light>Start My Website Upgrade</Action>
+            <Action source="landing-closing" small>Create My Landing Page</Action>
+          </div>
+          <p className="final-note"><Check size={15} aria-hidden="true"/>Complimentary review of your current digital presence with every enquiry.</p>
+        </div>
+      </section>
     </main>
 
     <footer className="site-footer">
-      <div className="shell footer">
-        <div><strong>Invictus Global Tech Pvt Ltd.</strong><p>{company.address}</p></div>
-        <div><a href={'mailto:'+company.email}>{company.email}</a><a href={'tel:'+company.phone}>+91 63697 57054</a></div>
-        <div className="footer-links"><a href={route+'/privacy'}>Privacy notice</a><a href={route+'/terms'}>Campaign terms</a><PrivacyChoices/><a href={company.website}>Company website <ArrowUpRight size={15}/></a></div>
+      <div className="shell footer-top">
+        <div className="footer-brand">
+          <a href={company.website} className="footer-logo"><Image src="/media/igt-on-dark.webp" alt="Invictus Global Tech" width={1200} height={349} sizes="190px" unoptimized/></a>
+          <p>Websites and treatment landing pages for hospitals and clinics.</p>
+          <address>{company.name}<br/>{company.address}</address>
+        </div>
+        <nav className="footer-col" aria-label="Footer">
+          <p className="footer-head">This page</p>
+          <ul>{nav.map(([label,id])=><li key={id}><a href={'#'+id}>{label}</a></li>)}</ul>
+        </nav>
+        <div className="footer-col">
+          <p className="footer-head">Contact</p>
+          <ul>
+            <li><a href={'tel:'+company.phone}>+91 63697 57054</a></li>
+            <li><a href={'mailto:'+company.email}>{company.email}</a></li>
+            <li><a href={company.website}>invictusglobaltech.com <ArrowUpRight size={14} aria-hidden="true"/></a></li>
+          </ul>
+        </div>
+        <div className="footer-col">
+          <p className="footer-head">Legal</p>
+          <ul>
+            <li><a href={route+'/privacy'}>Privacy notice</a></li>
+            <li><a href={route+'/terms'}>Campaign terms</a></li>
+            <li><PrivacyChoices/></li>
+          </ul>
+        </div>
       </div>
-      <div className="shell footer-mark"><Image src="/media/igt-on-dark.webp" alt="" width={1200} height={349} unoptimized/></div>
+      <div className="footer-lettermark" aria-hidden="true"><span>INVICTUS</span></div>
+      <div className="shell footer-bottom">
+        <p>© 2026 {company.name}. All rights reserved.</p>
+        <p>Christmas 2026 healthcare website offer · <a href={route+'/terms'}>Terms apply</a></p>
+      </div>
     </footer>
-    <div className="sticky" hidden><Action source="sticky">Get your website quote</Action></div>
+    <div className="sticky" hidden><Action source="sticky">Start My Website Upgrade</Action></div>
   </CampaignClient>;
 }

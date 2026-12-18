@@ -143,7 +143,7 @@ try {
     await ready(page);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'horizontal overflow '+width);
     assert.equal(await page.locator('.logo-track').evaluate(node=>getComputedStyle(node).animationName),'none');
-    assert.equal(await page.locator('.hero-laptop video').evaluateAll(nodes=>nodes.every(v=>v.paused)),true);
+    assert.equal(await page.locator('.hero-laptop-wrap video').evaluateAll(nodes=>nodes.every(v=>v.paused)),true);
     assert.equal(await page.locator('.reel video').count(),5);
     assert.equal(await page.locator('.reel video').evaluateAll(nodes=>nodes.every(v=>v.paused&&!v.currentSrc)),true);
     if(width<=430){
@@ -192,7 +192,7 @@ try {
   });
   await moves(page,visibilityVideo);
   console.log('Chrome simulated document visibility change pauses and resumes the active preview: passed');
-  await page.getByRole('link',{name:/^Our work$/i}).click();
+  await page.locator('.site-header').getByRole('link',{name:/^Our work$/i}).click();
   assert.equal(new URL(page.url()).hash,'#work');
   await page.getByText('Who is eligible for the Christmas offer?',{exact:true}).click();
   assert.equal(await page.locator('.faq-list details[open]').count(),1);
@@ -217,7 +217,7 @@ try {
     await new Promise(resolve=>setTimeout(resolve,400));
     await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'QA storage outage. Please retry.'})});
   },{times:1});
-  const submit=dialog.getByRole('button',{name:'Request website quote'});
+  const submit=dialog.getByRole('button',{name:'Start My Website Upgrade'});
   await submit.click();
   await dialog.getByRole('button',{name:'Saving your enquiry…'}).waitFor();
   await dialog.getByRole('alert').filter({hasText:'QA storage outage'}).waitFor();
@@ -271,7 +271,7 @@ try {
   await ready(webkitPage,waitingOrigin);
   const menu=webkitPage.locator('.mobile-nav summary');
   await menu.click();
-  await webkitPage.getByRole('link',{name:/^Our work$/i}).click();
+  await webkitPage.locator('.site-header').getByRole('link',{name:/^Our work$/i}).click();
   assert.equal(new URL(webkitPage.url()).hash,'#work');
   await activate(webkitPage,webkitPage.locator('.sticky button'));
   const waitDialog=await prepareLead(webkitPage);
@@ -291,7 +291,7 @@ try {
   await verifyMarquee(mobileChrome);
   await mobileChrome.close();
   await verifyBlockedAutoplay();
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors,[],'page errors: '+JSON.stringify(errors.slice(0,5)));
   console.log('Mobile Chrome and WebKit measured logo movement and seam: passed');
   console.log('WebKit mobile navigation, waiting-list and reduced motion; Chrome rejected-autoplay manual fallback on the portfolio: passed');
 } finally {

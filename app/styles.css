@@ -24,7 +24,7 @@ img { display:block; max-width:100%; height:auto }
 svg { flex:none; vertical-align:middle }
 :focus-visible { outline:3px solid #a27330; outline-offset:4px }
 ::selection { color:#092c20; background:#c4edda }
-.shell { width:min(1296px,calc(100% - 108px)); margin-inline:auto }
+.shell { width:min(1264px,calc(100% - 112px)); margin-inline:auto }
 .green { color:var(--green) }
 .eyebrow { color:var(--green); font-size:.69rem; font-weight:780; letter-spacing:.135em; text-transform:uppercase; display:flex; align-items:center; gap:8px; line-height:1.45 }
 .skip { position:fixed; z-index:20; top:10px; left:10px; padding:10px 16px; background:white; transform:translateY(-150%) }
