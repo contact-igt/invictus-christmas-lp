@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleCheck, MessageCircle, Pause, Play as PlayIcon, X } from 'lucide-react';
 import { attributionKeys, businessTypes, channels, company, objectives, route } from '@/lib/campaign.mjs';
@@ -196,6 +197,7 @@ const titles = ['About your hospital','Your digital presence','Your contact deta
 function Qualification({source,whatsapp,siteKey,conversion}:{
   source:string;whatsapp:string;siteKey:string;conversion:(result:Receipt, attemptKey:string,callback:string)=>void;
 }) {
+  const router = useRouter();
   const {waiting,emit,consent,setConsent}=useCampaign();
   const [step,setStep] = useState(0);
   const landing = source.startsWith('landing');
@@ -339,6 +341,12 @@ function Qualification({source,whatsapp,siteKey,conversion}:{
       }
       setSaved(result);
       conversion(result,key.current,lead.callback);
+      const nextParams = new URLSearchParams();
+      if (result.waiting) nextParams.set('waiting','1');
+      if (lead.hasWebsite==='No'||lead.objective==='Website redesign') nextParams.set('bonus','1');
+      if (result.receipt) nextParams.set('receipt',result.receipt);
+      const qs = nextParams.toString();
+      router.push(`${route}/thank-you${qs ? `?${qs}` : ''}`);
     } catch {
       setMessage('We couldn’t confirm that your enquiry was saved. Try again to reuse the same submission.');
     } finally {
