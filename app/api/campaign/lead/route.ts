@@ -17,10 +17,23 @@ async function forwardToGoogleSheet(leadId: string, waitingList: boolean, lead: 
   phone: string;
   hospital: string;
   city: string;
+  type: string;
+  specialty: string;
+  branches: string;
+  hasWebsite: string;
   website: string;
+  objective: string;
+  startDate: string;
+  designation: string;
+  callback: string;
+  profiles: Record<string, { status: string; url: string } | undefined>;
   attribution: Record<string, string | undefined>;
 }) {
   try {
+    const profileLinks = Object.entries(lead.profiles || {})
+      .filter(([, p]) => p?.url)
+      .map(([name, p]) => `${name}: ${p?.url}`)
+      .join(' | ');
     const res = await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -34,7 +47,16 @@ async function forwardToGoogleSheet(leadId: string, waitingList: boolean, lead: 
         phone: lead.phone,
         hospital: lead.hospital,
         city: lead.city,
+        type: lead.type,
+        specialty: lead.specialty,
+        branches: lead.branches,
+        hasWebsite: lead.hasWebsite,
         website: lead.website,
+        objective: lead.objective,
+        startDate: lead.startDate,
+        designation: lead.designation,
+        callback: lead.callback,
+        profileLinks,
         waitingList,
         attribution: lead.attribution,
       }),

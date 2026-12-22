@@ -116,6 +116,25 @@ export function CampaignClient({children,waiting,whatsapp,tracking,siteKey}:{
   };
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(location.search);
+      const storedRaw = sessionStorage.getItem('igt-campaign-attribution');
+      const stored: Record<string, string> = storedRaw ? JSON.parse(storedRaw) : {};
+      let changed = false;
+      for (const name of attributionKeys) {
+        const raw = params.get(name)?.trim();
+        if (!raw) continue;
+        const normalized = raw.replace(/\s+/g, '_').slice(0, 150);
+        if (/^[A-Za-z0-9._+~:-]{1,150}$/.test(normalized)) {
+          stored[name] = normalized;
+          changed = true;
+        }
+      }
+      if (changed) sessionStorage.setItem('igt-campaign-attribution', JSON.stringify(stored));
+    } catch {
+      // Ignore storage errors in restricted browsing contexts.
+    }
+
     consentCommand('default',consent());
     emit('campaign_view');
     const work = document.getElementById('work');
@@ -202,7 +221,9 @@ function Qualification({source,whatsapp,siteKey,conversion}:{
   const [step,setStep] = useState(0);
   const landing = source.startsWith('landing');
   const [lead,setLead] = useState(()=>({...initial, objective: landing ? 'Treatment landing page' : 'New website'}));
-  const [attributionConsent,setAttributionConsent] = useState(()=>consent());
+  const [attributionConsent,setAttributionConsent] = useState(()=>{
+    try { return localStorage.getItem('igt-campaign-analytics') !== 'no'; } catch { return true; }
+  });
   const [errors,setErrors] = useState<Record<string,string>>({});
   const [message,setMessage] = useState('');
   const [submitting,setSubmitting] = useState(false);
@@ -313,9 +334,18 @@ function Qualification({source,whatsapp,siteKey,conversion}:{
 
     if (attributionConsent !== consent()) setConsent(attributionConsent);
     const params=new URLSearchParams(location.search);
+    let stored: Record<string, string> = {};
+    try {
+      const raw = sessionStorage.getItem('igt-campaign-attribution');
+      if (raw) stored = JSON.parse(raw);
+    } catch {
+      stored = {};
+    }
     const attribution=Object.fromEntries(attributionKeys.flatMap(name=>{
-      const value=params.get(name);
-      return value&&/^[A-Za-z0-9._+~:-]{1,150}$/.test(value)?[[name,value]]:[];
+      const raw = params.get(name)?.trim() ?? stored[name];
+      if (!raw) return [];
+      const value = raw.replace(/\s+/g, '_').slice(0, 150);
+      return /^[A-Za-z0-9._+~:-]{1,150}$/.test(value)?[[name,value]]:[];
     }));
     const trap = new FormData(form).get('companyWebsite');
     key.current ||= crypto.randomUUID();
